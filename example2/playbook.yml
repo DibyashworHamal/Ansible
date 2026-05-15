@@ -1,0 +1,98 @@
+# PLAY 1: DATABASE SERVER SETUP
+- name: Setup Database Node
+  hosts: mariadb
+  become: yes
+
+  handlers:
+    - name: restart mariadb
+      service:
+        name: mariadb
+        state: restarted 
+
+  tasks:
+    - name: 1. Install MariaDB and Python MySQL library
+      apt:
+        name: "{{item}}" 
+        state: present
+        update_cache: yes
+      loop: "{{dbpackages}}"
+
+    - name: 2. Open MySQL Firewall (bind-address to 0.0.0.0)
+      # The 'replace' module acts exactly like the 'sed' command in Bash!
+      replace:
+        path: /etc/mysql/mariadb.conf.d/50-server.cnf 
+        regexp: '^bind-address\s*=.*' 
+        replace: 'bind-address = 0.0.0.0'
+      notify: restart mariadb
+
+    - name: 3. Start and enable MariaDB
+      service:
+        name: mariadb
+        state: started
+        enabled: yes
+
+    - name: 4. Create WordPress Database
+      mysql_db:
+        name: "{{dbname}}"
+        state: present
+        login_unix_socket: /var/run/mysqld/mysqld.sock 
+
+    - name: 5. Create WordPress User and grant access
+      mysql_user:
+        name: "{{dbuser}}"
+        password: "{{pass}}"
+        # Security: Only allow login from the Web Node's IP!
+        host: '192.168.56.24'
+        priv: 'wordpress.*:ALL' 
+        state: present
+        login_unix_socket: /var/run/mysqld/mysqld.sock 
+
+# PLAY 2: WEB SERVER & WORDPRESS SETUP
+
+- name: Setup Webserver and WordPress
+  hosts: wordpress
+  become: yes
+
+  handlers:
+    - name: restart apache
+      service:
+        name: apache2
+        state: restarted
+
+  tasks:
+    - name: 1. Install Apache, PHP, and tools
+      apt:
+        name: "{{item}}"
+        state: present
+      loop: "{{wpackages}}"    
+
+    - name: 2. Download and extract WordPress
+      # The 'unarchive' module downloads the zip and extracts it in one step!
+      unarchive:
+        src: https://wordpress.org/latest.tar.gz
+        dest: /tmp
+        remote_src: yes
+
+    - name: 3. Move WordPress files to Apache root
+      copy:
+        src: /tmp/wordpress/
+        dest: /var/www/html/
+        remote_src: yes
+        owner: www-data
+        group: www-data
+        mode: '0755'
+      notify: restart apache 
+
+    - name: 4. Remove default Apache index.html
+      file:
+        path: /var/www/html/index.html
+        state: absent 
+
+    - name: 5. Configure wp-config.php from Jinja2 template
+      template:
+        src: templates/wp-config.php.j2
+        dest: /var/www/html/wp-config.php
+        owner: www-data
+        group: www-data
+        mode: '0640'
+      notify: restart apache

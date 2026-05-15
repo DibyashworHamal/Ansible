@@ -1,0 +1,21 @@
+#SPDX-License-Identifier: MIT-0
+---
+- name: Restart chronyd service on Ubuntu
+  service:
+   name: chronyd
+   state: restarted
+   enabled: yes
+  when: ansible_facts["distribution"] == "Ubuntu"
+
+- name: Restart chronyd service on CentOS
+  service:
+   name: chronyd
+   state: restarted
+   enabled: yes
+  when: ansible_facts["distribution"] == "CentOS"
+
+- name: Restart sshd service
+  service:
+   name: sshd
+   state: restarted
+   enabled: yes

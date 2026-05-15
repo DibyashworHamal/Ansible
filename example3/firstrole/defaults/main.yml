@@ -1,0 +1,35 @@
+#SPDX-License-Identifier: MIT-0
+---
+dbname: dipdata
+dbuser: dip
+dbpass: 12345
+
+usernames:
+  - dip
+  - ram
+  - hari
+  - sujan
+  - sunita
+
+webpackages:
+  - apache2
+  - chrony
+  - wget
+  - git
+  - zip
+  - unzip
+
+dbpackages:
+  - mariadb-server
+  - python3-PyMySQL
+  - chrony
+  - wget
+  - git
+  - zip
+  - unzip
+
+server0: 0.asia.pool.ntp.org
+server1: 1.asia.pool.ntp.org
+server2: 2.asia.pool.ntp.org
+server3: 3.asia.pool.ntp.org
+

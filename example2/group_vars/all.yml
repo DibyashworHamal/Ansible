@@ -1,0 +1,14 @@
+dbname: wordpress
+dbuser: wp_user
+pass: admin123
+
+wpackages:
+  - apache2
+  - php
+  - libapache2-mod-php
+  - php-mysql
+  - tar
+
+dbpackages:
+  - mariadb-server
+  - python3-pymysql

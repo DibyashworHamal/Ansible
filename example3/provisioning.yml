@@ -1,0 +1,7 @@
+---
+- name: Provision Server
+  hosts: all
+  become: yes
+  tasks:
+  roles:
+    - firstrole

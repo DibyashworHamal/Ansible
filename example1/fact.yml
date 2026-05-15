@@ -1,0 +1,7 @@
+---
+- name: gathering fact variables
+  hosts: all
+  tasks:
+    - name: print facts
+      debug:
+        var: ansible_facts["distribution"]

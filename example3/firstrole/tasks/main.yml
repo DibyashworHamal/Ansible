@@ -1,0 +1,120 @@
+#SPDX-License-Identifier: MIT-0
+---
+- name: gathering facts
+  debug:
+    var: ansible_facts["distribution"]
+
+- name: Install Apache2, NTP server and other packeges on Ubuntu
+  apt:
+    name: "{{item}}"
+    state: present
+    update_cache: yes
+  when: ansible_facts["distribution"] == "Ubuntu"
+  loop: "{{webpackages}}"
+
+- name: Start & Enable apache2
+  service:
+    name: apache2
+    state: started
+    enabled: yes
+  when: ansible_facts["distribution"] == "Ubuntu"
+
+- name: Copy Files
+  copy:
+    src: index.html
+    dest: /var/www/html/index.html
+  when: ansible_facts["distribution"] == "Ubuntu"
+
+- name: Install MySQL server, PyMySQL packages, NTP server and other packages on CentOS
+  yum:
+    name: "{{item}}"
+    state: present
+  when: ansible_facts["distribution"] == "CentOS"
+  loop: "{{dbpackages}}"
+
+- name: Start & Enable mariadb service
+  service:
+    name: mariadb
+    state: started
+    enabled: yes
+  when: ansible_facts["distribution"] == "CentOS"
+
+- name: Create a new database
+  mysql_db:
+    name: "{{dbname}}"
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  when: ansible_facts["distribution"] == "CentOS"
+
+- name: Create database user with all database privileges
+  mysql_user:
+    name: "{{dbuser}}"
+    password: "{{dbpass}}"
+    priv: '*.*:ALL'
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  when: ansible_facts["distribution"] == "CentOS"
+
+- name: Start and Enable chronyd service on Debian
+  service:
+   name: chronyd
+   state: started
+   enabled: yes
+  when: ansible_facts["distribution"] == "Ubuntu"
+
+- name: Start and Enable chronyd service on CentOS
+  service:
+   name: chronyd
+   state: started
+   enabled: yes
+  when: ansible_facts["distribution"] == "CentOS"
+
+- name: Add group
+  group:
+    name: devops
+    state: present
+
+- name: Add users
+  user:
+    name: "{{item}}"
+    state: present
+    groups: devops
+  loop: "{{usernames}}"
+
+- name: Add banner file
+  copy:
+   content: "This {{ansible_facts['distribution']}} is managed by Ansible \n"
+   dest: /etc/motd
+
+- name: "Update sshd config file"
+  become: yes
+  become_user: root
+  lineinfile:
+   path: /etc/ssh/sshd_config
+   regexp: "#Banner none"
+   line: "Banner /etc/motd"
+   state: present
+  notify:
+   Restart sshd service
+
+- name: Deploy chrony config file for CentOS
+  template:
+   src: centOS-chrony.conf.j2
+   dest: /etc/chrony.conf
+  when: ansible_facts["distribution"] == "CentOS"
+  notify:
+    Restart chronyd service on CentOS
+
+- name: Deploy chrony config file for Ubuntu
+  template:
+   src: ubuntu-chrony.conf.j2
+   dest: /etc/chrony/chrony.conf
+  when: ansible_facts["distribution"] == "Ubuntu"
+  notify:
+    Restart chronyd service on Ubuntu
+ 
+- name: Directory for files
+  file:
+   path: /opt/tmpdir
+   state: directory
+   mode: 0755

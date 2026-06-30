@@ -1,0 +1,5 @@
+[mariadb]
+mariadb ansible_host=192.168.56.23
+
+[wordpress]
+wordpress ansible_host=192.168.56.24

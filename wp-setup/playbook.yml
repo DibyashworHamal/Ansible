@@ -1,0 +1,13 @@
+# PLAY 1: DATABASE SERVER SETUP
+- name: Setup Database Node
+  hosts: mariadb
+  become: yes
+  roles:
+    - wordpress-stack
+
+# PLAY 2: WEB SERVER & WORDPRESS SETUP
+- name: Setup Webserver and WordPress
+  hosts: wordpress
+  become: yes
+  roles:
+    - wordpress-stack

@@ -1,0 +1,36 @@
+- name: 1. Install Apache, PHP, and tools
+  apt:
+    name: "{{item}}"
+    state: present
+  loop: "{{wpackages}}"
+
+- name: 2. Download and extract WordPress
+  # The 'unarchive' module downloads the zip and extracts it in one step!
+  unarchive:
+    src: https://wordpress.org/latest.tar.gz
+    dest: /tmp
+    remote_src: yes
+
+- name: 3. Move WordPress files to Apache root
+  copy:
+    src: /tmp/wordpress/
+    dest: /var/www/html/
+    remote_src: yes
+    owner: www-data
+    group: www-data
+    mode: '0755'
+  notify: restart apache
+
+- name: 4. Remove default Apache index.html
+  file:
+    path: /var/www/html/index.html
+    state: absent
+
+- name: 5. Configure wp-config.php from Jinja2 template
+  template:
+    src: wp-config.php.j2
+    dest: /var/www/html/wp-config.php
+    owner: www-data
+    group: www-data
+    mode: '0640'
+  notify: restart apache

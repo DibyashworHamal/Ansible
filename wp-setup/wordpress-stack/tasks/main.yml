@@ -1,0 +1,5 @@
+- import_tasks: mariadb.yml
+  when: "'mariadb' in group_names"
+
+- import_tasks: wordpress.yml
+  when: "'wordpress' in group_names"
